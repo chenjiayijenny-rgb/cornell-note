@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cornell Notes Pro</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    background: #f4f5f7;
+    color: #333;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  body.dark {
+    background: #1e1e1e;
+    color: #eee;
+  }
+
+  /* 整体布局 */
+  .app {
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* 侧边栏 */
+  .sidebar {
+    width: 280px;
+    background: white;
+    border-right: 1px solid #ddd;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    transition: background 0.2s;
+  }
+
+  body.dark .sidebar {
+    background: #2a2a2a;
+    border-right-color: #444;
+  }
+
+  .sidebar h3 {
+    font-weight: 500;
+    font-size: 1.2rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .new-note-btn {
+    background: none;
+    border: 1px solid currentColor;
+    padding: 4px 10px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: 0.2s;
+  }
+
+  .new-note-btn:hover {
+    background: rgba(0, 0, 0, 0.05);
+  }
+
+  /* 笔记标题输入框 */
+  .note-title-input {
+    margin: 5px 0;
+  }
+  .note-title-input input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    background: white;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: 0.2s;
+  }
+  body.dark .note-title-input input {
+    background: #3a3a3a;
+    border-color: #555;
+    color: white;
+  }
+
+  /* 笔记分类输入框 */
+  .note-category-input {
+    margin: 5px 0;
+  }
+  .note-category-input input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    background: white;
+    font-size: 0.85rem;
+    transition: 0.2s;
+  }
+  body.dark .note-category-input input {
+    background: #3a3a3a;
+    border-color: #555;
+    color: white;
+  }
+
+  .category-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 5px;
+  }
+
+  .category-item {
+    padding: 6px 10px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    background: #f0f0f0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.2s;
+  }
+
+  body.dark .category-item {
+    background: #3a3a3a;
+  }
+
+  .category-item.active {
+    background: #8d6e63;
+    color: white;
+  }
+
+  .category-count {
+    background: #ccc;
+    border-radius: 20px;
+    padding: 2px 6px;
+    font-size: 0.7rem;
+    color: #333;
+  }
+
+  .category-item.active .category-count {
+    background: #bcaaa4;
+    color: white;
+  }
+
+  .note-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+
+  .note-item {
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    transition: 0.2s;
+  }
+
+  .note-item:hover {
+    background: rgba(0, 0, 0, 0.05);
+  }
+
+  .note-item.active {
+    background: #d7ccc8;
+    font-weight: 500;
+  }
+
+  body.dark .note-item.active {
+    background: #5d4037;
+  }
+
+  .delete-note {
+    background: none;
+    border: none;
+    font-size: 1.1rem;
+    cursor: pointer;
+    opacity: 0.5;
+    transition: 0.2s;
+  }
+
+  .delete-note:hover {
+    opacity: 1;
+    color: #b71c1c;
+  }
+
+  /* 搜索框 */
+  .search-box input {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    background: white;
+    font-size: 0.85rem;
+  }
+
+  body.dark .search-box input {
+    background: #3a3a3a;
+    border-color: #555;
+    color: white;
+  }
+
+  /* 回收站折叠区 */
+  .trash-section {
+    border-top: 1px solid #ddd;
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .trash-header {
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 500;
+  }
+
+  .trash-list {
+    margin-top: 8px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 300px;
+    overflow-y: auto;
+  }
+
+  .trash-list.visible {
+    display: flex;
+  }
+
+  .trash-item {
+    background: #f5f5f5;
+    border-radius: 8px;
+    padding: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.85rem;
+  }
+
+  body.dark .trash-item {
+    background: #3a3a3a;
+  }
+
+  .trash-actions button {
+    margin-left: 6px;
+    padding: 2px 8px;
+    border: none;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.75rem;
+  }
+
+  .restore-btn {
+    background: #4caf50;
+    color: white;
+  }
+  .perm-delete-btn {
+    background: #b71c1c;
+    color: white;
+  }
+
+  /* 主内容区 - 改为暖色（亚麻色） */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 20px;
+    overflow-y: auto;
+    background: #faf0e6; /* 暖色，与棕色渐变协调 */
+    border-radius: 12px;
+  }
+
+  /* 深色模式主区背景 */
+  body.dark .main {
+    background: #2a2a2a;
+  }
+
+  /* 头部工具栏 - 棕色渐变 */
+  .header {
+    background: linear-gradient(135deg, #bcaaa4, #8d6e63);
+    color: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .header h1 {
+    font-size: 1.8rem;
+  }
+
+  .header p {
+    font-size: 0.9rem;
+    opacity: 0.9;
+  }
+
+  .top-buttons {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .top-buttons button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 30px;
+    cursor: pointer;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    transition: 0.2s;
+  }
+
+  .top-buttons button:hover {
+    background: rgba(255,255,255,0.3);
+  }
+
+  body.dark .header {
+    background: linear-gradient(135deg, #5d4037, #3e2723);
+  }
+
+  /* 富文本工具栏 */
+  .rich-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: white;
+    padding: 10px;
+    border-radius: 40px;
+    margin-bottom: 15px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+
+  body.dark .rich-toolbar {
+    background: #2a2a2a;
+  }
+
+  .rich-toolbar button,
+  .rich-toolbar select {
+    padding: 6px 12px;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    background: white;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: 0.2s;
+  }
+
+  body.dark .rich-toolbar button,
+  body.dark .rich-toolbar select {
+    background: #3a3a3a;
+    border-color: #555;
+    color: white;
+  }
+
+  .rich-toolbar button.active {
+    background: #555;
+    color: white;
+    border-color: #333;
+  }
+
+  /* 三栏区域 - 卡片主体白色，只有标题应用渐变 */
+  .columns {
+    display: flex;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .cues, .notes {
+    flex: 1;
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.dark .cues,
+  body.dark .notes,
+  body.dark .summary {
+    background: #2a2a2a;
+  }
+
+  /* 标题样式 - 独立头部，应用棕色渐变 */
+  .cues h2, .notes h2, .summary h2 {
+    margin: 0;
+    padding: 12px 16px;
+    background: linear-gradient(135deg, #bcaaa4, #8d6e63);
+    color: white;
+    font-size: 1.2rem;
+    font-weight: 600;
+    border-bottom: none;
+  }
+
+  body.dark .cues h2,
+  body.dark .notes h2,
+  body.dark .summary h2 {
+    background: linear-gradient(135deg, #5d4037, #3e2723);
+  }
+
+  .editable {
+    flex: 1;
+    min-height: 200px;
+    padding: 16px;
+    outline: none;
+    line-height: 1.5;
+    overflow-y: auto;
+    background: white;
+    color: #333;
+  }
+
+  body.dark .editable {
+    background: #2a2a2a;
+    color: #eee;
+  }
+
+  /* Summary 区域同样结构 */
+  .summary {
+    background: white;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  }
+
+  body.dark .summary {
+    background: #2a2a2a;
+  }
+
+  img {
+    max-width: 100%;
+    resize: both;
+    overflow: auto;
+    border-radius: 8px;
+  }
+
+  /* 响应式 */
+  @media(max-width: 768px) {
+    .app {
+      flex-direction: column;
+    }
+    .sidebar {
+      width: 100%;
+      border-right: none;
+      border-bottom: 1px solid #ddd;
+    }
+    .columns {
+      flex-direction: column;
+    }
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+</head>
+<body>
+<div class="app">
+  <!-- 左侧侧边栏 -->
+  <div class="sidebar">
+    <h3>📒 笔记 <button class="new-note-btn" id="newNoteBtn">+ 新建</button></h3>
+    <!-- 笔记标题输入框 -->
+    <div class="note-title-input">
+      <input type="text" id="noteTitleInput" placeholder="笔记标题">
+    </div>
+    <!-- 笔记分类输入框 -->
+    <div class="note-category-input">
+      <input type="text" id="noteCategoryInput" placeholder="分类 (可自定义)">
+    </div>
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="搜索笔记...">
+    </div>
+    <div>
+      <div style="font-size:0.85rem; margin-bottom:5px;">分类</div>
+      <div class="category-list" id="categoryList"></div>
+    </div>
+    <div class="note-list" id="noteListContainer"></div>
+    <div class="trash-section">
+      <div class="trash-header" id="trashHeader">
+        <span>🗑️ 回收站</span>
+        <span id="trashToggle">▶</span>
+      </div>
+      <div class="trash-list" id="trashList"></div>
+    </div>
+  </div>
+
+  <!-- 右侧主区域 -->
+  <div class="main">
+    <div class="header">
+      <h1 id="headerTitle">Cornell Notes</h1>
+      <p id="headerSubtitle">A systematic way to organize notes efficiently</p>
+      <div class="top-buttons">
+        <button id="toggleLangBtn">切换语言 / Switch Language</button>
+        <button id="darkModeBtn">🌙 深色</button>
+      </div>
+    </div>
+
+    <!-- 富文本工具栏 -->
+    <div class="rich-toolbar" id="richToolbar">
+      <button id="boldBtn" data-cmd="bold">B</button>
+      <button id="italicBtn" data-cmd="italic">I</button>
+      <button id="underlineBtn" data-cmd="underline">U</button>
+      <select id="fontSizeSelect">
+        <option value="12px">12px</option>
+        <option value="14px">14px</option>
+        <option value="16px" selected>16px</option>
+        <option value="18px">18px</option>
+        <option value="20px">20px</option>
+        <option value="24px">24px</option>
+        <option value="32px">32px</option>
+      </select>
+      <select id="fontNameSelect">
+        <option>Segoe UI</option><option>Arial</option><option>Courier New</option><option>Times New Roman</option>
+      </select>
+      <button id="insertImageBtn">📷 图片</button>
+    </div>
+
+    <!-- 三栏区域 -->
+    <div class="columns">
+      <div class="cues">
+        <h2 id="cuesTitle">Cues</h2>
+        <div class="editable" contenteditable="true" id="cuesContent"></div>
+      </div>
+      <div class="notes">
+        <h2 id="notesTitle">Notes</h2>
+        <div class="editable" contenteditable="true" id="notesContent"></div>
+      </div>
+    </div>
+    <div class="summary">
+      <h2 id="summaryTitle">Summary</h2>
+      <div class="editable" contenteditable="true" id="summaryContent"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 多语言文本
+  const langData = {
+    en: {
+      headerTitle: "Cornell Notes",
+      headerSubtitle: "A systematic way to organize notes efficiently",
+      cuesTitle: "Cues",
+      notesTitle: "Notes",
+      summaryTitle: "Summary",
+      cuesPlaceholder: "Keywords, prompts, main ideas...",
+      notesPlaceholder: "Write your lecture or reading notes here...",
+      summaryPlaceholder: "Summarize the main points here...",
+      newNoteBtn: "+ New",
+      searchPlaceholder: "Search notes...",
+      categories: "Categories",
+      trash: "🗑️ Trash",
+      restore: "Restore",
+      permDelete: "Delete",
+      deleteConfirm: "Move note to trash?",
+      permDeleteConfirm: "Delete permanently? Cannot be undone!",
+      allNotes: "📌 All Notes",
+      classifiedNotes: "✅ Classified Notes",
+      uncategorized: "📂 Uncategorized",
+      saveSuccess: "Notes saved!",
+      darkMode: "🌙 Dark",
+      titlePlaceholder: "Note title",
+      categoryPlaceholder: "Category (customizable)"
+    },
+    zh: {
+      headerTitle: "康奈尔笔记",
+      headerSubtitle: "高效的笔记整理方法",
+      cuesTitle: "提示栏",
+      notesTitle: "笔记区",
+      summaryTitle: "总结",
+      cuesPlaceholder: "关键词、提示、主要想法...",
+      notesPlaceholder: "在这里记录课堂或阅读笔记...",
+      summaryPlaceholder: "在此总结主要要点...",
+      newNoteBtn: "+ 新建",
+      searchPlaceholder: "搜索笔记...",
+      categories: "分类",
+      trash: "🗑️ 回收站",
+      restore: "恢复",
+      permDelete: "永久删除",
+      deleteConfirm: "确定将笔记移至回收站？",
+      permDeleteConfirm: "确定永久删除？无法恢复！",
+      allNotes: "📌 全部笔记",
+      classifiedNotes: "✅ 已分类笔记",
+      uncategorized: "📂 未分类",
+      saveSuccess: "笔记已保存！",
+      darkMode: "🌙 深色",
+      titlePlaceholder: "笔记标题",
+      categoryPlaceholder: "分类 (可自定义)"
+    }
+  };
+
+  let currentLang = 'en';
+  let currentKey = null;
+  let currentCategory = 'all';      // 'all' 或 'classified' 或 'uncategorized'
+  let trashVisible = false;
+  let lastSaved = { title: '', category: '', cues: '', notes: '', summary: '' };
+  let darkMode = localStorage.getItem('darkMode') === 'true';
+
+  // DOM 元素
+  const headerTitle = document.getElementById('headerTitle');
+  const headerSubtitle = document.getElementById('headerSubtitle');
+  const cuesTitle = document.getElementById('cuesTitle');
+  const notesTitle = document.getElementById('notesTitle');
+  const summaryTitle = document.getElementById('summaryTitle');
+  const cuesContent = document.getElementById('cuesContent');
+  const notesContent = document.getElementById('notesContent');
+  const summaryContent = document.getElementById('summaryContent');
+  const noteTitleInput = document.getElementById('noteTitleInput');
+  const noteCategoryInput = document.getElementById('noteCategoryInput');
+  const newNoteBtn = document.getElementById('newNoteBtn');
+  const searchInput = document.getElementById('searchInput');
+  const categoryListDiv = document.getElementById('categoryList');
+  const noteListContainer = document.getElementById('noteListContainer');
+  const trashHeader = document.getElementById('trashHeader');
+  const trashToggle = document.getElementById('trashToggle');
+  const trashListDiv = document.getElementById('trashList');
+  const toggleLangBtn = document.getElementById('toggleLangBtn');
+  const darkModeBtn = document.getElementById('darkModeBtn');
+
+  // 辅助函数
+  function debounce(fn, delay) {
+    let timer;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn.apply(this, args), delay);
+    };
+  }
+
+  function safeParse(str) {
+    try { return JSON.parse(str); } catch { return null; }
+  }
+
+  // 更新界面文本
+  function updateLang() {
+    const t = langData[currentLang];
+    headerTitle.textContent = t.headerTitle;
+    headerSubtitle.textContent = t.headerSubtitle;
+    cuesTitle.textContent = t.cuesTitle;
+    notesTitle.textContent = t.notesTitle;
+    summaryTitle.textContent = t.summaryTitle;
+    cuesContent.placeholder = t.cuesPlaceholder;
+    notesContent.placeholder = t.notesPlaceholder;
+    summaryContent.placeholder = t.summaryPlaceholder;
+    newNoteBtn.textContent = t.newNoteBtn;
+    searchInput.placeholder = t.searchPlaceholder;
+    noteTitleInput.placeholder = t.titlePlaceholder;
+    noteCategoryInput.placeholder = t.categoryPlaceholder;
+    const catLabel = document.querySelector('.sidebar > div:first-of-type > div:first-child');
+    if (catLabel) catLabel.textContent = t.categories;
+    document.querySelector('.trash-header span:first-child').textContent = t.trash;
+    renderCategories();
+    renderNoteList();
+    renderTrash();
+    toggleLangBtn.textContent = currentLang === 'en' ? "切换语言 / Switch Language" : "Switch Language / 切换语言";
+    darkModeBtn.textContent = t.darkMode;
+  }
+
+  // 统计各类笔记数量
+  function countNotesByCategory(cat) {
+    let cnt = 0;
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith('note_')) {
+        const data = safeParse(localStorage.getItem(key));
+        if (!data) return;
+        if (cat === 'all') cnt++;
+        else if (cat === 'classified' && data.category !== '未分类') cnt++;
+        else if (cat === 'uncategorized' && data.category === '未分类') cnt++;
+      }
+    });
+    return cnt;
+  }
+
+  // 渲染分类栏（只显示三个固定选项）
+  function renderCategories() {
+    const t = langData[currentLang];
+    let html = `
+      <div class="category-item ${currentCategory === 'all' ? 'active' : ''}" data-cat="all">
+        <span>${t.allNotes}</span>
+        <span class="category-count">${countNotesByCategory('all')}</span>
+      </div>
+      <div class="category-item ${currentCategory === 'classified' ? 'active' : ''}" data-cat="classified">
+        <span>${t.classifiedNotes}</span>
+        <span class="category-count">${countNotesByCategory('classified')}</span>
+      </div>
+      <div class="category-item ${currentCategory === 'uncategorized' ? 'active' : ''}" data-cat="uncategorized">
+        <span>${t.uncategorized}</span>
+        <span class="category-count">${countNotesByCategory('uncategorized')}</span>
+      </div>
+    `;
+    categoryListDiv.innerHTML = html;
+    document.querySelectorAll('.category-item').forEach(el => {
+      el.addEventListener('click', () => {
+        const cat = el.dataset.cat;
+        if (cat) {
+          currentCategory = cat;
+          renderCategories();
+          renderNoteList();
+        }
+      });
+    });
+  }
+
+  // 获取过滤后的笔记（分类 + 搜索）
+  function getFilteredNotes() {
+    const keyword = searchInput.value.toLowerCase().trim();
+    const notes = [];
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith('note_')) {
+        const data = safeParse(localStorage.getItem(key));
+        if (!data) return;
+        // 分类过滤
+        if (currentCategory === 'all') {
+          // 全部通过
+        } else if (currentCategory === 'classified') {
+          if (data.category === '未分类') return;
+        } else if (currentCategory === 'uncategorized') {
+          if (data.category !== '未分类') return;
+        }
+        // 搜索过滤
+        if (keyword && !data.title.toLowerCase().includes(keyword)) return;
+        notes.push({ key, ...data });
+      }
+    });
+    return notes.sort((a,b) => (b.lastModified || '').localeCompare(a.lastModified || ''));
+  }
+
+  function renderNoteList() {
+    const notes = getFilteredNotes();
+    const t = langData[currentLang];
+    let html = '';
+    notes.forEach(note => {
+      const activeClass = note.key === currentKey ? 'active' : '';
+      html += `<div class="note-item ${activeClass}" data-key="${note.key}">
+        <span>${DOMPurify.sanitize(note.title)}</span>
+        <button class="delete-note" data-key="${note.key}">🗑️</button>
+      </div>`;
+    });
+    noteListContainer.innerHTML = html;
+
+    document.querySelectorAll('.note-item').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target.classList.contains('delete-note')) return;
+        const key = el.dataset.key;
+        if (key) loadNote(key);
+      });
+    });
+    document.querySelectorAll('.delete-note').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = btn.dataset.key;
+        if (key && confirm(t.deleteConfirm)) {
+          moveToTrash(key);
+        }
+      });
+    });
+  }
+
+  function loadNote(key) {
+    const data = safeParse(localStorage.getItem(key));
+    if (!data) return;
+    currentKey = key;
+    noteTitleInput.value = data.title || '';
+    noteCategoryInput.value = data.category || '';
+    cuesContent.innerHTML = DOMPurify.sanitize(data.cues || '');
+    notesContent.innerHTML = DOMPurify.sanitize(data.notes || '');
+    summaryContent.innerHTML = DOMPurify.sanitize(data.summary || '');
+    lastSaved = {
+      title: data.title,
+      category: data.category,
+      cues: data.cues,
+      notes: data.notes,
+      summary: data.summary
+    };
+    renderNoteList();
+  }
+
+  // 保存笔记（使用当前标题和分类输入框的值）
+  function saveNote(silent = false) {
+    let title = noteTitleInput.value.trim();
+    if (!title) {
+      const now = new Date();
+      title = `笔记 ${now.getFullYear()}/${(now.getMonth()+1).toString().padStart(2,'0')}/${now.getDate().toString().padStart(2,'0')} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+      noteTitleInput.value = title;
+    }
+    let category = noteCategoryInput.value.trim();
+    if (!category) category = '未分类';
+    const data = {
+      title,
+      category,
+      cues: cuesContent.innerHTML,
+      notes: notesContent.innerHTML,
+      summary: summaryContent.innerHTML,
+      lastModified: new Date().toISOString()
+    };
+    const key = currentKey || 'note_' + Date.now();
+    localStorage.setItem(key, JSON.stringify(data));
+    currentKey = key;
+    lastSaved = {
+      title: data.title,
+      category: data.category,
+      cues: data.cues,
+      notes: data.notes,
+      summary: data.summary
+    };
+    renderCategories();
+    renderNoteList();
+    if (!silent) alert(langData[currentLang].saveSuccess);
+  }
+
+  // 自动保存
+  const autoSave = debounce(() => {
+    const now = {
+      title: noteTitleInput.value,
+      category: noteCategoryInput.value,
+      cues: cuesContent.innerHTML,
+      notes: notesContent.innerHTML,
+      summary: summaryContent.innerHTML
+    };
+    if (now.title !== lastSaved.title ||
+        now.category !== lastSaved.category ||
+        now.cues !== lastSaved.cues ||
+        now.notes !== lastSaved.notes ||
+        now.summary !== lastSaved.summary) {
+      saveNote(true);
+    }
+  }, 1000);
+
+  // 新建笔记
+  function newNote() {
+    currentKey = null;
+    const now = new Date();
+    const defaultTitle = `笔记 ${now.getFullYear()}/${(now.getMonth()+1).toString().padStart(2,'0')}/${now.getDate().toString().padStart(2,'0')} ${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}`;
+    noteTitleInput.value = defaultTitle;
+    noteCategoryInput.value = '';
+    cuesContent.innerHTML = '';
+    notesContent.innerHTML = '';
+    summaryContent.innerHTML = '';
+    lastSaved = { title: defaultTitle, category: '', cues: '', notes: '', summary: '' };
+    renderNoteList();
+  }
+
+  // 回收站
+  function moveToTrash(key) {
+    const data = safeParse(localStorage.getItem(key));
+    if (!data) return;
+    data.deletedAt = new Date().toISOString();
+    const trashKey = 'trash_' + key.slice(5);
+    localStorage.setItem(trashKey, JSON.stringify(data));
+    localStorage.removeItem(key);
+    if (currentKey === key) newNote();
+    renderCategories();
+    renderNoteList();
+    renderTrash();
+  }
+
+  function renderTrash() {
+    const items = [];
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith('trash_')) {
+        const data = safeParse(localStorage.getItem(key));
+        if (data) items.push({ key, ...data });
+      }
+    });
+    items.sort((a,b) => (b.deletedAt || '').localeCompare(a.deletedAt || ''));
+    const t = langData[currentLang];
+    let html = '';
+    items.forEach(item => {
+      const date = item.deletedAt ? new Date(item.deletedAt).toLocaleString() : '';
+      html += `<div class="trash-item">
+        <div style="flex:1">${DOMPurify.sanitize(item.title)} <span style="font-size:0.7rem;">${date}</span></div>
+        <div class="trash-actions">
+          <button class="restore-btn" data-key="${item.key}">${t.restore}</button>
+          <button class="perm-delete-btn" data-key="${item.key}">${t.permDelete}</button>
+        </div>
+      </div>`;
+    });
+    trashListDiv.innerHTML = html;
+
+    document.querySelectorAll('.restore-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = btn.dataset.key;
+        if (!key) return;
+        const data = safeParse(localStorage.getItem(key));
+        if (!data) return;
+        delete data.deletedAt;
+        const newKey = 'note_' + key.slice(6);
+        localStorage.setItem(newKey, JSON.stringify(data));
+        localStorage.removeItem(key);
+        renderCategories();
+        renderNoteList();
+        renderTrash();
+      });
+    });
+    document.querySelectorAll('.perm-delete-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const key = btn.dataset.key;
+        if (!key) return;
+        if (confirm(t.permDeleteConfirm)) {
+          localStorage.removeItem(key);
+          renderTrash();
+        }
+      });
+    });
+  }
+
+  function toggleDark() {
+    darkMode = !darkMode;
+    document.body.classList.toggle('dark', darkMode);
+    localStorage.setItem('darkMode', darkMode);
+  }
+
+  // 富文本命令
+  let lastActiveEditor = null;
+  [cuesContent, notesContent, summaryContent].forEach(el => {
+    el.addEventListener('focus', () => lastActiveEditor = el);
+  });
+
+  function execCmd(cmd, value) {
+    if (!lastActiveEditor) lastActiveEditor = notesContent;
+    lastActiveEditor.focus();
+    document.execCommand(cmd, false, value);
+    setTimeout(updateButtonsState, 0);
+  }
+
+  function updateButtonsState() {
+    const boldBtn = document.getElementById('boldBtn');
+    const italicBtn = document.getElementById('italicBtn');
+    const underlineBtn = document.getElementById('underlineBtn');
+    if (boldBtn) boldBtn.classList.toggle('active', document.queryCommandState('bold'));
+    if (italicBtn) italicBtn.classList.toggle('active', document.queryCommandState('italic'));
+    if (underlineBtn) underlineBtn.classList.toggle('active', document.queryCommandState('underline'));
+  }
+  document.addEventListener('selectionchange', updateButtonsState);
+
+  // 字体大小处理
+  document.getElementById('fontSizeSelect').addEventListener('change', (e) => {
+    const size = e.target.value;
+    if (!lastActiveEditor) lastActiveEditor = notesContent;
+    lastActiveEditor.focus();
+
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+    const range = sel.getRangeAt(0);
+
+    if (range.collapsed) {
+      const span = document.createElement('span');
+      span.style.fontSize = size;
+      span.appendChild(document.createTextNode('\u200B'));
+      range.insertNode(span);
+      range.setStart(span.firstChild, 1);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      updateButtonsState();
+      return;
+    }
+
+    document.execCommand('fontSize', false, '7');
+    const newSel = window.getSelection();
+    if (!newSel.rangeCount) return;
+    const newRange = newSel.getRangeAt(0);
+    let container = newRange.commonAncestorContainer;
+    if (container.nodeType === Node.TEXT_NODE) container = container.parentNode;
+
+    const replaceFont = (node) => {
+      if (node.nodeName === 'FONT' && node.getAttribute('size') === '7') {
+        const span = document.createElement('span');
+        span.style.fontSize = size;
+        while (node.firstChild) span.appendChild(node.firstChild);
+        node.parentNode.replaceChild(span, node);
+      } else if (node.querySelectorAll) {
+        node.querySelectorAll('font[size="7"]').forEach(font => {
+          const span = document.createElement('span');
+          span.style.fontSize = size;
+          while (font.firstChild) span.appendChild(font.firstChild);
+          font.parentNode.replaceChild(span, font);
+        });
+      }
+    };
+    replaceFont(container);
+    if (container.nodeName === 'FONT' && container.getAttribute('size') === '7') {
+      const span = document.createElement('span');
+      span.style.fontSize = size;
+      while (container.firstChild) span.appendChild(container.firstChild);
+      container.parentNode.replaceChild(span, container);
+    }
+    updateButtonsState();
+  });
+
+  // 字体切换函数（修复版）
+  function applyFontFamily(fontFamily) {
+    if (!lastActiveEditor) lastActiveEditor = notesContent;
+    lastActiveEditor.focus();
+
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return;
+
+    const range = sel.getRangeAt(0);
+
+    // 光标位置（无选中文本）
+    if (range.collapsed) {
+      const span = document.createElement('span');
+      span.style.fontFamily = fontFamily;
+      span.appendChild(document.createTextNode('\u200B')); // 零宽空格占位
+      range.insertNode(span);
+      // 将光标移动到 span 内部
+      range.setStart(span.firstChild, 1);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      updateButtonsState();
+      return;
+    }
+
+    // 有选中文本：使用 execCommand 生成 font 标签，再替换为 span
+    document.execCommand('fontName', false, fontFamily);
+
+    // 获取新的选区（execCommand 后选区可能变化）
+    const newSel = window.getSelection();
+    if (!newSel.rangeCount) return;
+    const newRange = newSel.getRangeAt(0);
+    let container = newRange.commonAncestorContainer;
+    if (container.nodeType === Node.TEXT_NODE) container = container.parentNode;
+
+    // 递归替换所有 font[face] 为 span
+    const replaceFont = (node) => {
+      if (node.nodeName === 'FONT' && node.hasAttribute('face')) {
+        const span = document.createElement('span');
+        span.style.fontFamily = fontFamily;
+        while (node.firstChild) span.appendChild(node.firstChild);
+        node.parentNode.replaceChild(span, node);
+      } else if (node.querySelectorAll) {
+        node.querySelectorAll('font[face]').forEach(font => {
+          const span = document.createElement('span');
+          span.style.fontFamily = fontFamily;
+          while (font.firstChild) span.appendChild(font.firstChild);
+          font.parentNode.replaceChild(span, font);
+        });
+      }
+    };
+
+    replaceFont(container);
+
+    // 如果 container 本身就是 font，上面可能没处理到，额外处理
+    if (container.nodeName === 'FONT' && container.hasAttribute('face')) {
+      const span = document.createElement('span');
+      span.style.fontFamily = fontFamily;
+      while (container.firstChild) span.appendChild(container.firstChild);
+      container.parentNode.replaceChild(span, container);
+    }
+
+    updateButtonsState();
+  }
+
+  // 绑定字体选择事件
+  document.getElementById('fontNameSelect').addEventListener('change', (e) => {
+    applyFontFamily(e.target.value);
+  });
+
+  // 插入图片
+  document.getElementById('insertImageBtn').addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = () => {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => execCmd('insertImage', e.target.result);
+      reader.readAsDataURL(file);
+    };
+    input.click();
+  });
+
+  // 格式按钮
+  document.getElementById('boldBtn').addEventListener('click', () => execCmd('bold'));
+  document.getElementById('italicBtn').addEventListener('click', () => execCmd('italic'));
+  document.getElementById('underlineBtn').addEventListener('click', () => execCmd('underline'));
+
+  newNoteBtn.addEventListener('click', newNote);
+  searchInput.addEventListener('input', debounce(renderNoteList, 300));
+  trashHeader.addEventListener('click', () => {
+    trashVisible = !trashVisible;
+    trashListDiv.classList.toggle('visible', trashVisible);
+    trashToggle.textContent = trashVisible ? '▼' : '▶';
+  });
+  toggleLangBtn.addEventListener('click', () => {
+    currentLang = currentLang === 'en' ? 'zh' : 'en';
+    updateLang();
+  });
+  darkModeBtn.addEventListener('click', toggleDark);
+
+  // 自动保存监听
+  noteTitleInput.addEventListener('input', autoSave);
+  noteCategoryInput.addEventListener('input', autoSave);
+  [cuesContent, notesContent, summaryContent].forEach(el => {
+    el.addEventListener('input', autoSave);
+  });
+
+  // 键盘快捷键
+  function handleKeyboardShortcuts(e) {
+    const isModifier = e.ctrlKey || e.metaKey;
+    if (!isModifier) return;
+    const key = e.key.toLowerCase();
+    let command = null;
+    switch (key) {
+      case 'b': command = 'bold'; break;
+      case 'i': command = 'italic'; break;
+      case 'u': command = 'underline'; break;
+      case 'z': command = e.shiftKey ? 'redo' : 'undo'; break;
+      case 'y': command = 'redo'; break;
+      default: return;
+    }
+    e.preventDefault();
+    execCmd(command);
+  }
+  document.addEventListener('keydown', handleKeyboardShortcuts);
+
+  // 初始化
+  if (darkMode) document.body.classList.add('dark');
+  updateLang();
+  renderCategories();
+  renderNoteList();
+  renderTrash();
+  if (getFilteredNotes().length === 0) newNote();
+</script>
+</body>
+</html>
